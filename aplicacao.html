@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop3D Lab — Aplicação Completa de Técnicas de Computação Gráfica</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-page="aplicacao">
+  <header class="topbar">
+    <div class="container header-main" style="align-items:center;">
+      <a href="index.html" class="brand">
+        <span class="brand-badge">CG</span>
+        <span class="brand-text">
+          <strong>Shop3D • Laboratório CG</strong>
+          <small>Pipeline Interativo WebGL &amp; Three.js</small>
+        </span>
+      </a>
+      <a href="index.html" class="btn-outline-light">← Voltar para a Loja (index.html)</a>
+    </div>
+  </header>
+
+  <main class="container lab-layout">
+    <section class="lab-stage">
+      <div class="lab-stage-header">
+        <div>
+          <span class="pill-tag">VIEWPORT INTERATIVO</span>
+          <h2 id="labModelTitle">Inspeção Técnica: Headset Studio Pro X</h2>
+        </div>
+        <select id="labProductSelect" class="lab-select"></select>
+      </div>
+
+      <div id="labCanvasContainer" class="canvas-box lab-canvas"></div>
+
+      <div class="telemetry-bar">
+        <div class="telemetry-item">
+          <small>Vetor Luz Direcional (L)</small>
+          <strong id="telLightVec">(0.58, 0.71, 0.41)</strong>
+        </div>
+        <div class="telemetry-item">
+          <small>Produto Escalar (N · L)</small>
+          <strong id="telDotProduct">0.71</strong>
+        </div>
+        <div class="telemetry-item">
+          <small>Modo de Câmera</small>
+          <strong id="telCameraMode">Perspectiva (FOV 45°)</strong>
+        </div>
+        <div class="telemetry-item">
+          <small>Visibilidade Ativa</small>
+          <strong id="telVisMode">Z-Buffer + Back-Face Culling</strong>
+        </div>
+      </div>
+    </section>
+
+    <aside class="lab-controls">
+      <div class="control-card">
+        <h3>1. Transformações 3D &amp; Grafo de Cena</h3>
+        <p class="card-desc">Translação, rotação, escala e montagem hierárquica das subpeças.</p>
+
+        <label class="slider-row">
+          <span>Rotação Y: <strong id="valRotY">0°</strong></span>
+          <input type="range" id="ctrlRotY" min="-180" max="180" value="0" />
+        </label>
+
+        <label class="slider-row">
+          <span>Escala Uniforme: <strong id="valScale">1.00x</strong></span>
+          <input type="range" id="ctrlScale" min="0.5" max="1.6" step="0.05" value="1" />
+        </label>
+
+        <label class="slider-row">
+          <span>Vista Explodida (Hierarquia): <strong id="valExplode">0%</strong></span>
+          <input type="range" id="ctrlExplode" min="0" max="100" value="0" />
+        </label>
+
+        <div class="btn-group-row">
+          <button type="button" id="btnToggleAxes" class="ctrl-btn active">Eixos XYZ</button>
+          <button type="button" id="btnProjection" class="ctrl-btn">Alternar Ortográfica</button>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <h3>2. Iluminação, Sombras &amp; Materiais PBR</h3>
+        <p class="card-desc">Componente ambiente, difusa, especular (Phong/PBR) e mapeamento de sombras.</p>
+
+        <label class="slider-row">
+          <span>Luz Ambiente: <strong id="valAmbient">0.60</strong></span>
+          <input type="range" id="ctrlAmbient" min="0" max="2" step="0.05" value="0.6" />
+        </label>
+
+        <label class="slider-row">
+          <span>Luz Direcional: <strong id="valDirLight">1.60</strong></span>
+          <input type="range" id="ctrlDirLight" min="0" max="3.5" step="0.1" value="1.6" />
+        </label>
+
+        <label class="slider-row">
+          <span>Ângulo da Luz: <strong id="valLightAngle">45°</strong></span>
+          <input type="range" id="ctrlLightAngle" min="-180" max="180" value="45" />
+        </label>
+
+        <div class="btn-group-row">
+          <button type="button" class="ctrl-btn mat-mode active" data-mat="standard">PBR Standard</button>
+          <button type="button" class="ctrl-btn mat-mode" data-mat="phong">Blinn-Phong</button>
+          <button type="button" class="ctrl-btn mat-mode" data-mat="glass">Refração / Vidro</button>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <h3>3. Visibilidade, Texturas &amp; Animação</h3>
+        <p class="card-desc">Back-Face Culling, Z-Buffer Depth, Wireframe e partículas tangenciais.</p>
+
+        <div class="btn-group-row">
+          <button type="button" class="ctrl-btn vis-mode active" data-vis="normal">Sólido (Z-Buffer)</button>
+          <button type="button" class="ctrl-btn vis-mode" data-vis="wireframe">Malha Wireframe</button>
+          <button type="button" class="ctrl-btn vis-mode" data-vis="depth">Mapa de Profundidade</button>
+        </div>
+
+        <div class="btn-group-row" style="margin-top:8px;">
+          <button type="button" id="btnBackface" class="ctrl-btn active">Back-Face Culling: ON</button>
+          <button type="button" id="btnTexture" class="ctrl-btn active">Textura Mapeada: ON</button>
+          <button type="button" id="btnParticles" class="ctrl-btn active">Fluxo de Partículas: ON</button>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <h3>4. Câmera &amp; Interação</h3>
+        <p class="card-desc">Arraste com o mouse para orbitar, use o scroll para zoom ou teclas WASD.</p>
+        <button type="button" id="btnResetLab" class="btn-primary btn-full">Resetar Câmera e Cena</button>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
